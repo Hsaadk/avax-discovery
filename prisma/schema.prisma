@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String          @id @default(cuid())
+  email       String          @unique
+  displayName String
+  avatarUrl   String?
+  role        String          @default("USER") // USER | ADMIN
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  favorites   Favorite[]
+  auditLogs   AdminAuditLog[]
+}
+
+model Category {
+  id          String              @id @default(cuid())
+  name        String              @unique
+  slug        String              @unique
+  description String
+  icon        String              @default("Layers")
+  sortOrder   Int                 @default(0)
+  projects    Project[]
+  submissions ProjectSubmission[]
+
+  @@index([sortOrder])
+}
+
+model Network {
+  id              String              @id @default(cuid())
+  name            String
+  slug            String              @unique
+  chainId         Int                 @unique
+  rpcUrl          String
+  explorerUrl     String
+  currencySymbol  String              @default("AVAX")
+  isTestnet       Boolean             @default(false)
+  projectNetworks ProjectNetwork[]
+  contracts       Contract[]
+  tokens          TokenCache[]
+  nftCollections  NftCollection[]
+  submissions     ProjectSubmission[]
+}
+
+model Project {
+  id                 String           @id @default(cuid())
+  name               String
+  slug               String           @unique
+  tagline            String
+  description        String
+  logoUrl            String?
+  bannerUrl          String?
+  website            String
+  documentationUrl   String?
+  twitterUrl         String?
+  discordUrl         String?
+  telegramUrl        String?
+  githubUrl          String?
+  categoryId         String
+  category           Category         @relation(fields: [categoryId], references: [id])
+  projectType        String           @default("DAPP") // DAPP | PROJECT | INFRASTRUCTURE
+  status             String           @default("ACTIVE") // ACTIVE | BETA | UPCOMING | ARCHIVED
+  verificationStatus String           @default("LISTED") // LISTED | OFFICIAL_LINKS_CHECKED | CONTRACT_VERIFIED
+  auditLinks         String?          // JSON array of { label, url }
+  contractSourceNote String?
+  featured           Boolean          @default(false)
+  lastReviewedAt     DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  networks           ProjectNetwork[]
+  contracts          Contract[]
+
+  @@index([categoryId])
+  @@index([featured])
+  @@index([status])
+  @@index([verificationStatus])
+}
+
+model ProjectNetwork {
+  id        String  @id @default(cuid())
+  projectId String
+  networkId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  network   Network @relation(fields: [networkId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, networkId])
+  @@index([networkId])
+}
+
+model Contract {
+  id                 String   @id @default(cuid())
+  projectId          String
+  project            Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  networkId          String
+  network            Network  @relation(fields: [networkId], references: [id], onDelete: Cascade)
+  label              String
+  address            String
+  contractType       String   @default("SMART_CONTRACT") // TOKEN | ROUTER | POOL | VAULT | NFT | SMART_CONTRACT
+  verificationStatus String   @default("LISTED") // LISTED | CONTRACT_VERIFIED
+  sourceUrl          String?
+  createdAt          DateTime @default(now())
+
+  @@unique([networkId, address])
+  @@index([projectId])
+  @@index([address])
+}
+
+model ProjectSubmission {
+  id                String    @id @default(cuid())
+  projectName       String
+  logoUrl           String?
+  tagline           String
+  description       String
+  website           String
+  documentationUrl  String?
+  twitterUrl        String?
+  discordUrl        String?
+  telegramUrl       String?
+  githubUrl         String?
+  contactEmail      String
+  categoryId        String
+  category          Category  @relation(fields: [categoryId], references: [id])
+  networkId         String
+  network           Network   @relation(fields: [networkId], references: [id])
+  contractAddresses String?   // JSON array of addresses
+  auditLinks        String?   // JSON array of URLs
+  submissionStatus  String    @default("PENDING") // PENDING | APPROVED | REJECTED | CHANGES_REQUESTED
+  reviewNotes       String?
+  submittedAt       DateTime  @default(now())
+  reviewedAt        DateTime?
+
+  @@index([submissionStatus])
+  @@index([submittedAt])
+}
+
+model TokenCache {
+  id          String   @id @default(cuid())
+  address     String
+  networkId   String
+  network     Network  @relation(fields: [networkId], references: [id], onDelete: Cascade)
+  name        String
+  symbol      String
+  decimals    Int      @default(18)
+  logoUrl     String?
+  coingeckoId String?
+  website     String?
+  isFeatured  Boolean  @default(false)
+  lastUpdated DateTime @default(now())
+
+  @@unique([networkId, address])
+  @@index([symbol])
+}
+
+model NftCollection {
+  id                 String    @id @default(cuid())
+  name               String
+  slug               String    @unique
+  description        String
+  category           String
+  logoUrl            String?
+  bannerUrl          String?
+  creatorName        String?
+  contractAddress    String
+  networkId          String
+  network            Network   @relation(fields: [networkId], references: [id], onDelete: Cascade)
+  totalSupply        Int?
+  website            String?
+  marketplaceUrl     String?
+  twitterUrl         String?
+  verificationStatus String    @default("LISTED")
+  lastReviewedAt     DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([category])
+  @@index([networkId])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entityType String   // PROJECT | TOKEN | NFT
+  entityId   String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, entityType, entityId])
+}
+
+model AdminAuditLog {
+  id          String   @id @default(cuid())
+  adminUserId String
+  adminUser   User     @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  action      String
+  entityType  String
+  entityId    String
+  details     String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
