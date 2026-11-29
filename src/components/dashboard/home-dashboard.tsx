@@ -166,32 +166,7 @@ export function HomeDashboard() {
         >
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <motion.div
-                className="inline-flex items-center gap-3 rounded-full border border-border-strong bg-[var(--surface)] py-1.5 pl-1.5 pr-4 backdrop-blur-xl"
-                initial={{ opacity: 0, y: 16, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 1, delay: 0.4, ease: EASE }}
-              >
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-white">
-                  <span
-                    className={cn(
-                      "h-1.5 w-1.5 rounded-full bg-white",
-                      telemetry?.connected !== false && "live-dot"
-                    )}
-                  />
-                  Live
-                </span>
-                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-text-primary">
-                  Avalanche C-Chain
-                </span>
-                {telemetry?.blockNumber && (
-                  <span className="hidden sm:inline font-mono text-[11px] text-text-tertiary">
-                    #{formatNumber(Number(telemetry.blockNumber))}
-                  </span>
-                )}
-              </motion.div>
-
-              <h1 className="hero-title mt-8 font-serif font-normal text-text-primary leading-[0.95] tracking-[-0.03em] text-[14vw] sm:text-[10.5vw] lg:text-[6.8vw] xl:text-[108px]">
+              <h1 className="hero-title font-serif font-normal text-text-primary leading-[0.95] tracking-[-0.03em] text-[14vw] sm:text-[10.5vw] lg:text-[6.8vw] xl:text-[108px]">
                 <LineReveal
                   delay={0.5}
                   stagger={0.12}
