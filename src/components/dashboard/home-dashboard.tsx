@@ -33,6 +33,7 @@ import {
   ErrorState,
 } from "@/components/ui/primitives";
 import { ProjectCard, FeaturedProjectCard } from "@/components/shared/project-card";
+import { AvalancheHeroScene } from "@/components/three/avalanche-hero-scene";
 import type { ProjectDTO, TokenDTO } from "@/types";
 import type { NetworkTelemetry } from "@/lib/providers/avalanche/client";
 import type { TokenMarketQuote } from "@/lib/providers/market-data/coingecko";
@@ -136,8 +137,13 @@ export function HomeDashboard() {
 
   return (
     <div className="w-full">
-      {/* 1. True Full-Screen Edge-to-Edge Borderless Hero over Full-Page WebGL Globe */}
+      {/* 1. True Full-Screen Edge-to-Edge Borderless WebGL Hero */}
       <section className="relative w-full min-h-[calc(100vh-118px)] flex items-center overflow-hidden">
+        {/* Full-Viewport Custom GLSL Silk Shader + Liquid-Glass 3D Sculpture */}
+        <div className="absolute inset-0 z-0">
+          <AvalancheHeroScene />
+        </div>
+
         {/* Hero Editorial Content — Full-Width Edge Alignment, Zero Box/Border */}
         <div className="relative z-10 w-full px-6 sm:px-10 lg:px-16 py-16">
           <div className="max-w-2xl space-y-7">
