@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
   Check,
@@ -23,26 +24,26 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", ...props }, ref) => {
     const variants: Record<string, string> = {
       primary:
-        "bg-brand text-white hover:bg-brand-hover border border-white/15 btn-glow active:scale-[0.98]",
+        "btn-glow border border-transparent active:scale-[0.98]",
       secondary:
-        "glass-panel text-text-primary hover:bg-bg-elevated/80 border border-border active:scale-[0.98]",
+        "bg-transparent text-text-primary border border-border-strong hover:border-text-primary hover:bg-bg-elevated active:scale-[0.98]",
       outline:
-        "bg-transparent text-text-primary hover:bg-bg-elevated/60 border border-border active:scale-[0.98]",
+        "bg-transparent text-text-primary hover:bg-bg-elevated border border-border hover:border-border-strong active:scale-[0.98]",
       ghost: "bg-transparent text-text-secondary hover:text-text-primary hover:bg-bg-elevated/60",
       danger: "bg-danger text-white hover:opacity-90 border border-transparent",
     };
 
     const sizes: Record<string, string> = {
-      sm: "h-8 px-3 text-xs rounded-xl gap-1.5",
-      md: "h-9 px-4 text-sm rounded-xl gap-2",
-      lg: "h-11 px-6 text-sm rounded-xl gap-2",
+      sm: "h-8 px-4 text-xs rounded-full gap-1.5",
+      md: "h-10 px-5 text-[13px] rounded-full gap-2",
+      lg: "h-12 px-7 text-sm rounded-full gap-2.5",
     };
 
     return (
       <button
         ref={ref}
         className={cn(
-          "inline-flex items-center justify-center font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
+          "inline-flex items-center justify-center whitespace-nowrap font-medium tracking-wide transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
           variants[variant],
           sizes[size],
           className
@@ -64,7 +65,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-2xl glass-panel transition-all duration-200",
+        "rounded-2xl glass-panel transition-all duration-500",
         className
       )}
     >
@@ -84,7 +85,7 @@ export function Badge({
 }) {
   const styles: Record<string, string> = {
     default: "bg-bg-elevated text-text-secondary border-border",
-    brand: "bg-brand/15 text-brand border-brand/30",
+    brand: "bg-brand/10 text-brand border-brand/25",
     success: "bg-success/15 text-success border-success/30",
     warning: "bg-warning/15 text-warning border-warning/30",
     danger: "bg-danger/15 text-danger border-danger/30",
@@ -93,7 +94,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide whitespace-nowrap",
         styles[variant],
         className
       )}
@@ -134,7 +135,7 @@ export function NetworkBadge({ chainId, name }: { chainId: number; name?: string
     <Badge variant={isTestnet ? "warning" : "brand"}>
       <span
         className={cn(
-          "h-1.5 w-1.5 rounded-full",
+          "live-dot h-1.5 w-1.5 rounded-full",
           isTestnet ? "bg-warning" : "bg-brand"
         )}
       />
@@ -234,7 +235,7 @@ export function CopyButton({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-bg-elevated", className)} />;
+  return <div className={cn("shimmer rounded-2xl", className)} />;
 }
 
 export function EmptyState({
@@ -247,13 +248,13 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-bg-card/50 px-6 py-12 text-center">
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-bg-elevated text-text-secondary mb-3">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong px-6 py-16 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-border-strong text-text-secondary mb-5">
         <Inbox className="h-5 w-5" />
       </div>
-      <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
-      <p className="mt-1 max-w-md text-xs text-text-secondary">{description}</p>
-      {action && <div className="mt-4">{action}</div>}
+      <h3 className="font-serif text-2xl text-text-primary">{title}</h3>
+      <p className="mt-2 max-w-md text-sm text-text-secondary">{description}</p>
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }
@@ -268,7 +269,7 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-danger/30 bg-danger/5 px-6 py-10 text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-danger/30 bg-danger/5 px-6 py-10 text-center">
       <AlertCircle className="h-6 w-6 text-danger mb-2" />
       <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
       <p className="mt-1 max-w-md text-xs text-text-secondary">{description}</p>
@@ -294,40 +295,58 @@ export function Modal({
   description?: string;
   children: React.ReactNode;
 }) {
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-md p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-    >
-      <div
-        className="w-full max-w-lg rounded-2xl glass-chrome border border-border p-5 shadow-2xl max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div>
-            <h2 id="modal-title" className="text-base font-semibold text-text-primary">
-              {title}
-            </h2>
-            {description && (
-              <p className="text-xs text-text-secondary mt-0.5">{description}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
-            aria-label="Close modal"
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+          onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+        >
+          <motion.div
+            className="relative w-full max-w-lg rounded-2xl bg-bg-secondary border border-border p-7 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.7)] max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            transition={{ duration: 0.7, ease: [0.19, 1, 0.22, 1] }}
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
+            <div className="flex items-start justify-between gap-4 mb-5">
+              <div>
+                <h2 id="modal-title" className="font-serif text-2xl text-text-primary">
+                  {title}
+                </h2>
+                {description && (
+                  <p className="text-xs text-text-secondary mt-1">{description}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl p-2 text-text-secondary hover:bg-bg-elevated hover:text-text-primary hover:rotate-90 transition-all duration-300 cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

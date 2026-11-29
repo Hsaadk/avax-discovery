@@ -22,15 +22,17 @@ export function ProjectCard({
   const detailHref = `${detailBase}/${project.slug}`;
 
   return (
-    <div className="group rounded-2xl glass-panel-interactive flex flex-col justify-between p-5">
+    <div className="group h-full rounded-2xl glass-panel-interactive flex flex-col justify-between p-6 overflow-hidden">
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
-            <ProjectAvatar name={project.name} logoUrl={project.logoUrl} size="md" />
+            <div className="relative transition-transform duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-105">
+              <ProjectAvatar name={project.name} logoUrl={project.logoUrl} size="md" />
+            </div>
             <div className="min-w-0">
               <Link
                 href={detailHref}
-                className="text-sm font-semibold text-text-primary group-hover:text-brand transition-colors truncate block"
+                className="font-serif text-2xl leading-tight text-text-primary truncate block after:absolute after:inset-0 after:content-['']"
               >
                 {project.name}
               </Link>
@@ -46,7 +48,7 @@ export function ProjectCard({
           )}
         </div>
 
-        <p className="mt-3.5 text-xs text-text-secondary line-clamp-2 leading-relaxed">
+        <p className="mt-4 text-[13px] text-text-secondary line-clamp-2 leading-relaxed">
           {project.tagline}
         </p>
 
@@ -55,7 +57,7 @@ export function ProjectCard({
         </div>
       </div>
 
-      <div className="mt-4 pt-3.5 border-t border-border flex items-center justify-between gap-2">
+      <div className="relative z-10 mt-5 pt-4 border-t border-border flex items-center justify-between gap-2">
         <span className="text-[11px] font-mono text-text-secondary truncate">
           {extractDomain(project.website)}
         </span>
@@ -84,16 +86,18 @@ export function ProjectCard({
 
 export function FeaturedProjectCard({ project }: { project: ProjectDTO }) {
   return (
-    <div className="group rounded-2xl glass-panel-interactive p-6 flex flex-col justify-between">
+    <div className="group h-full rounded-2xl glass-panel-interactive p-8 flex flex-col justify-between overflow-hidden">
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3.5">
-            <ProjectAvatar name={project.name} logoUrl={project.logoUrl} size="lg" />
+            <div className="relative transition-transform duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-105">
+              <ProjectAvatar name={project.name} logoUrl={project.logoUrl} size="lg" />
+            </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <Link
                   href={`/projects/${project.slug}`}
-                  className="text-base font-semibold text-text-primary group-hover:text-brand transition-colors"
+                  className="font-serif text-3xl leading-tight text-text-primary"
                 >
                   {project.name}
                 </Link>
@@ -112,7 +116,7 @@ export function FeaturedProjectCard({ project }: { project: ProjectDTO }) {
         </p>
       </div>
 
-      <div className="mt-5 pt-4 border-t border-border flex items-center justify-between gap-2">
+      <div className="relative mt-6 pt-5 border-t border-border flex items-center justify-between gap-2">
         <span className="text-xs text-text-secondary">Verified Passport</span>
         <div className="flex items-center gap-2">
           <Link href={`/projects/${project.slug}`}>

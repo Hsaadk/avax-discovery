@@ -5,7 +5,6 @@ import Link from "next/link";
 import { LayoutGrid, Coins, Image as ImageIcon, FolderKanban, ArrowRight } from "lucide-react";
 import { Card, Skeleton, Button, Badge } from "@/components/ui/primitives";
 import { ProjectCard } from "@/components/shared/project-card";
-import { AvalancheHeroScene } from "@/components/three/avalanche-hero-scene";
 import type { ProjectDTO, TokenDTO, NftCollectionDTO } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 
@@ -71,12 +70,10 @@ export default function ExplorePage() {
 
   return (
     <div className="space-y-8">
-      <div className="relative rounded-2xl overflow-hidden min-h-[200px] flex items-center">
-        <div className="absolute inset-0 z-0">
-          <AvalancheHeroScene compact />
-        </div>
-        <div className="relative z-10 p-6 sm:p-10 space-y-2 max-w-xl">
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">Explore</h1>
+      <div className="relative min-h-[200px] flex items-end border-b border-border pb-10">
+        <div className="relative z-10 space-y-4 max-w-xl">
+          <p className="eyebrow">Ecosystem hub</p>
+          <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight">Explore</h1>
           <p className="text-sm sm:text-base text-text-secondary">
             Apps, tokens, NFTs, and verified projects on Avalanche.
           </p>

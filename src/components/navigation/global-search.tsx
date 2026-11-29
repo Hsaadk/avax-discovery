@@ -131,7 +131,7 @@ export function GlobalSearch({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`flex items-center gap-2.5 rounded-xl border border-border bg-bg-card text-left text-sm text-text-secondary hover:border-text-secondary/40 hover:text-text-primary transition-colors cursor-pointer ${
+        className={`flex items-center gap-2.5 rounded-full border border-border bg-bg-elevated backdrop-blur-md text-left text-sm text-text-secondary hover:border-border-strong hover:text-text-primary transition-colors duration-500 cursor-pointer ${
           compact ? "h-9 px-3 w-full max-w-xs" : "h-11 px-4 w-full"
         }`}
         aria-label="Open global search"
