@@ -9,100 +9,146 @@ interface AvalancheHeroSceneProps {
   compact?: boolean;
 }
 
-const VERTEX_SHADER = `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position, 1.0);
-  }
-`;
-
-// Classy custom GLSL liquid-silk WebGL aurora shader (Stripe / Apple luxury aesthetic)
-const FRAGMENT_SHADER = `
-  precision highp float;
-  varying vec2 vUv;
+const GLOBE_VERTEX_SHADER = `
+  attribute float aSize;
+  attribute float aPhase;
+  attribute float aAccent;
   uniform float uTime;
-  uniform vec2 uMouse;
-  uniform vec2 uResolution;
-  uniform float uLightMode;
-
-  // Smooth 2D simplex-style noise
-  vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-  vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-  vec3 permute(vec3 x) { return mod289(((x * 34.0) + 1.0) * x); }
-
-  float snoise(vec2 v) {
-    const vec4 C = vec4(0.211324865405187, 0.366025403784439,
-                        -0.577350269189626, 0.024390243902439);
-    vec2 i  = floor(v + dot(v, C.yy));
-    vec2 x0 = v -   i + dot(i, C.xx);
-    vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-    vec4 x12 = x0.xyxy + C.xxzz;
-    x12.xy -= i1;
-    i = mod289(i);
-    vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
-    vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
-    m = m * m;
-    m = m * m;
-    vec3 x = 2.0 * fract(p * C.www) - 1.0;
-    vec3 h = abs(x) - 0.5;
-    vec3 ox = floor(x + 0.5);
-    vec3 a0 = x - ox;
-    m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
-    vec3 g;
-    g.x  = a0.x  * x0.x  + h.x  * x0.y;
-    g.yz = a0.yz * x12.xz + h.yz * x12.yw;
-    return 130.0 * dot(m, g);
-  }
+  uniform float uPixelRatio;
+  uniform float uReduced;
+  varying float vAlpha;
+  varying float vAccent;
 
   void main() {
-    vec2 uv = vUv;
-    float aspect = uResolution.x / max(uResolution.y, 1.0);
-    vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+    vec3 pos = position;
 
-    // Subtle pointer influence
-    vec2 mouseOffset = (uMouse - 0.5) * 0.22;
-    float t = uTime * 0.16;
+    // Subtle organic harmonic breathing wave across the sphere
+    float wave = sin(pos.y * 2.4 + uTime * 1.15 * uReduced + aPhase) * 0.035
+               + cos(pos.x * 2.0 - uTime * 0.85 * uReduced + aPhase) * 0.025;
+    pos += normalize(pos) * wave;
 
-    // Layered organic silk waves
-    float n1 = snoise(p * 1.15 + vec2(t * 0.65, -t * 0.35) + mouseOffset);
-    float n2 = snoise(p * 2.1 - vec2(t * 0.45, t * 0.55) + n1 * 0.55);
-    float n3 = snoise(p * 0.75 + vec2(-t * 0.25, t * 0.2) + n2 * 0.35);
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
 
-    // Silk ribbon intensity concentrated elegantly on the right/center-right
-    float ribbon = smoothstep(-0.25, 0.78, n2 * 0.6 + n3 * 0.5);
-    float glowCenter = exp(-length(p - vec2(0.38 * aspect * 0.5, 0.04) - mouseOffset * 0.6) * 1.45);
-    float softMist = exp(-length(p - vec2(-0.35, -0.35)) * 1.35);
+    // Depth-based Fresnel fade: crisp in front, softly translucent on back hemisphere
+    float depthFade = smoothstep(-2.4, 2.2, (modelMatrix * vec4(pos, 1.0)).z);
+    vAlpha = mix(0.18, 0.95, depthFade);
+    vAccent = aAccent;
 
-    if (uLightMode > 0.5) {
-      vec3 base = vec3(0.957, 0.969, 0.984);
-      vec3 crimsonSoft = vec3(0.95, 0.32, 0.34);
-      vec3 iceBlue = vec3(0.84, 0.90, 0.98);
-      vec3 col = mix(base, iceBlue, softMist * 0.45 + ribbon * 0.12);
-      col = mix(col, crimsonSoft, glowCenter * ribbon * 0.26);
-      gl_FragColor = vec4(col, 1.0);
-    } else {
-      vec3 obsidian = vec3(0.022, 0.028, 0.046);
-      vec3 deepSlate = vec3(0.055, 0.075, 0.125);
-      vec3 avalancheRed = vec3(0.91, 0.255, 0.259);
-      vec3 warmRose = vec3(0.62, 0.11, 0.16);
-      vec3 silverSheen = vec3(0.75, 0.82, 0.92);
-
-      vec3 col = mix(obsidian, deepSlate, clamp(ribbon * 0.75 + softMist * 0.35, 0.0, 1.0));
-      col += warmRose * glowCenter * (0.42 + 0.35 * ribbon);
-      col += avalancheRed * pow(max(0.0, ribbon), 2.8) * glowCenter * 0.68;
-      // Subtle pearlescent silk highlight along wave crest
-      float crest = smoothstep(0.55, 0.88, n2) * glowCenter;
-      col += silverSheen * crest * 0.14;
-
-      // Soft bottom fade into page canvas so there is zero hard edge
-      float bottomFade = smoothstep(0.0, 0.22, uv.y);
-      col = mix(obsidian, col, bottomFade);
-
-      gl_FragColor = vec4(col, 1.0);
-    }
+    float twinkle = 0.85 + 0.15 * sin(uTime * 2.2 * uReduced + aPhase * 3.0);
+    gl_PointSize = aSize * twinkle * uPixelRatio * (18.0 / max(-mvPosition.z, 1.0));
   }
 `;
+
+const GLOBE_FRAGMENT_SHADER = `
+  precision highp float;
+  uniform vec3 uBaseColor;
+  uniform vec3 uAccentColor;
+  varying float vAlpha;
+  varying float vAccent;
+
+  void main() {
+    vec2 center = gl_PointCoord - vec2(0.5);
+    float dist = length(center);
+    if (dist > 0.5) discard;
+
+    // Smooth radial anti-aliased glowing dot
+    float core = smoothstep(0.5, 0.08, dist);
+    vec3 color = mix(uBaseColor, uAccentColor, vAccent);
+    gl_FragColor = vec4(color, core * vAlpha);
+  }
+`;
+
+const PULSE_VERTEX_SHADER = `
+  attribute float aProgress;
+  uniform float uTime;
+  uniform float uOffset;
+  uniform float uSpeed;
+  varying float vIntensity;
+
+  void main() {
+    float head = fract(uTime * uSpeed + uOffset);
+    float dist = head - aProgress;
+    if (dist < 0.0) dist += 1.0;
+
+    // Crisp bright comet head with silky fading tail
+    float tail = smoothstep(0.32, 0.0, dist);
+    vIntensity = tail;
+
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const PULSE_FRAGMENT_SHADER = `
+  precision highp float;
+  uniform vec3 uLineColor;
+  uniform vec3 uPulseColor;
+  uniform float uBaseOpacity;
+  varying float vIntensity;
+
+  void main() {
+    vec3 col = mix(uLineColor, uPulseColor, vIntensity);
+    float alpha = max(uBaseOpacity, vIntensity * 0.92);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+function fibonacciSpherePoints(count: number, radius: number) {
+  const positions = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+  const accents = new Float32Array(count);
+
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+  for (let i = 0; i < count; i++) {
+    const y = 1 - (i / (count - 1)) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = goldenAngle * i;
+
+    const x = Math.cos(theta) * r;
+    const z = Math.sin(theta) * r;
+
+    positions[i * 3] = x * radius;
+    positions[i * 3 + 1] = y * radius;
+    positions[i * 3 + 2] = z * radius;
+
+    // Deterministic clusters of Avalanche crimson nodes across the globe
+    const cluster = Math.sin(x * 3.8) * Math.cos(y * 3.4) * Math.sin(z * 3.6);
+    const isAccent = cluster > 0.36 ? 1.0 : 0.0;
+
+    accents[i] = isAccent;
+    sizes[i] = isAccent > 0.5 ? 2.55 : 1.55 + (i % 3) * 0.28;
+    phases[i] = (i * 0.137) % (Math.PI * 2);
+  }
+
+  return { positions, sizes, phases, accents };
+}
+
+function latLonToVec3(latDeg: number, lonDeg: number, radius: number): THREE.Vector3 {
+  const phi = (90 - latDeg) * (Math.PI / 180);
+  const theta = (lonDeg + 180) * (Math.PI / 180);
+  return new THREE.Vector3(
+    -radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.sin(theta)
+  );
+}
+
+const ARC_PAIRS: Array<[[number, number], [number, number]]> = [
+  [[40.7, -74.0], [51.5, -0.1]],    // New York -> London
+  [[51.5, -0.1], [47.3, 8.5]],      // London -> Zurich
+  [[47.3, 8.5], [1.35, 103.8]],     // Zurich -> Singapore
+  [[1.35, 103.8], [35.6, 139.7]],   // Singapore -> Tokyo
+  [[37.7, -122.4], [35.6, 139.7]],  // SF -> Tokyo
+  [[37.7, -122.4], [40.7, -74.0]],  // SF -> NYC
+  [[25.2, 55.3], [1.35, 103.8]],    // Dubai -> Singapore
+  [[25.2, 55.3], [51.5, -0.1]],     // Dubai -> London
+  [[-23.5, -46.6], [40.7, -74.0]],  // Sao Paulo -> NYC
+  [[37.5, 127.0], [-33.8, 151.2]],  // Seoul -> Sydney
+  [[52.5, 13.4], [25.2, 55.3]],     // Berlin -> Dubai
+  [[19.0, 72.8], [37.5, 127.0]],    // Mumbai -> Seoul
+];
 
 export function AvalancheHeroScene({
   className = "",
@@ -135,89 +181,126 @@ export function AvalancheHeroScene({
     const isLight = theme === "light";
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || (compact ? 220 : 620);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.setPixelRatio(dpr);
+    renderer.setClearColor(0x000000, 0);
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    // 1. Background GLSL Liquid-Silk Shader Scene
-    const bgScene = new THREE.Scene();
-    const bgCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const shaderUniforms = {
-      uTime: { value: 0 },
-      uMouse: { value: new THREE.Vector2(0.5, 0.5) },
-      uResolution: { value: new THREE.Vector2(width, height) },
-      uLightMode: { value: isLight ? 1.0 : 0.0 },
-    };
-    const bgGeo = new THREE.PlaneGeometry(2, 2);
-    const bgMat = new THREE.ShaderMaterial({
-      vertexShader: VERTEX_SHADER,
-      fragmentShader: FRAGMENT_SHADER,
-      uniforms: shaderUniforms,
-      depthWrite: false,
-      depthTest: false,
-    });
-    bgScene.add(new THREE.Mesh(bgGeo, bgMat));
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, width / Math.max(height, 1), 0.1, 100);
+    camera.position.set(0, 0.25, compact ? 6.4 : 7.0);
 
-    // 2. Foreground Sculpted Liquid-Glass 3D Sculpture Scene (No wireframes!)
-    const fgScene = new THREE.Scene();
-    const fgCamera = new THREE.PerspectiveCamera(40, width / Math.max(height, 1), 0.1, 100);
-    fgCamera.position.set(0, 0, compact ? 6.2 : 6.6);
+    const globeGroup = new THREE.Group();
+    const radius = compact ? 1.55 : 2.25;
+    globeGroup.position.set(compact ? 0 : width < 960 ? 0 : 1.95, compact ? -0.1 : -0.05, 0);
+    globeGroup.rotation.z = -0.18;
+    scene.add(globeGroup);
 
-    const ambient = new THREE.AmbientLight(0xffffff, isLight ? 0.9 : 0.5);
-    fgScene.add(ambient);
-
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(5, 6, 6);
-    fgScene.add(keyLight);
-
-    const rimCrimson = new THREE.PointLight(0xe84142, 16, 22);
-    rimCrimson.position.set(-3, -2, 3.5);
-    fgScene.add(rimCrimson);
-
-    const rimIce = new THREE.PointLight(0x93c5fd, 10, 22);
-    rimIce.position.set(4, 3.5, 2.5);
-    fgScene.add(rimIce);
-
-    const sculptureGroup = new THREE.Group();
-    sculptureGroup.position.set(compact ? 0 : width < 960 ? 0 : 2.15, 0.05, 0);
-    fgScene.add(sculptureGroup);
-
-    // Smooth sculpted TorusKnot — metallic liquid glass with clearcoat
-    const knotGeo = new THREE.TorusKnotGeometry(compact ? 0.95 : 1.3, compact ? 0.28 : 0.36, 180, 36, 2, 3);
-    const knotMat = new THREE.MeshPhysicalMaterial({
-      color: isLight ? 0xf8fafc : 0x161d2d,
-      emissive: 0x3b0709,
-      emissiveIntensity: isLight ? 0.18 : 0.55,
-      metalness: 0.72,
-      roughness: 0.14,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      reflectivity: 1.0,
-    });
-    const knotMesh = new THREE.Mesh(knotGeo, knotMat);
-    sculptureGroup.add(knotMesh);
-
-    // Subtle thin glowing halo ring behind the sculpture
-    const haloGeo = new THREE.TorusGeometry(compact ? 1.55 : 2.1, 0.012, 16, 160);
-    const haloMat = new THREE.MeshBasicMaterial({
-      color: 0xe84142,
+    // 1. Subtle Inner Atmospheric Rim Sphere (gives glassy depth)
+    const innerGeo = new THREE.SphereGeometry(radius * 0.975, 48, 48);
+    const innerMat = new THREE.MeshBasicMaterial({
+      color: isLight ? 0xe2e8f0 : 0x0b1120,
       transparent: true,
-      opacity: isLight ? 0.3 : 0.42,
+      opacity: isLight ? 0.22 : 0.45,
+      depthWrite: false,
     });
-    const haloMesh = new THREE.Mesh(haloGeo, haloMat);
-    haloMesh.rotation.x = Math.PI * 0.38;
-    sculptureGroup.add(haloMesh);
+    const innerSphere = new THREE.Mesh(innerGeo, innerMat);
+    globeGroup.add(innerSphere);
 
-    // Smooth pointer tracking
-    const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+    // 2. High-Density Fibonacci GLSL Particle Globe (3,600+ crisp glowing dots)
+    const pointCount = compact ? 1600 : 3600;
+    const { positions, sizes, phases, accents } = fibonacciSpherePoints(pointCount, radius);
+    const globeGeo = new THREE.BufferGeometry();
+    globeGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    globeGeo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+    globeGeo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+    globeGeo.setAttribute("aAccent", new THREE.BufferAttribute(accents, 1));
+
+    const globeUniforms = {
+      uTime: { value: 0 },
+      uPixelRatio: { value: dpr },
+      uReduced: { value: prefersReducedMotion ? 0.15 : 1.0 },
+      uBaseColor: { value: new THREE.Color(isLight ? 0x334155 : 0xcbd5e1) },
+      uAccentColor: { value: new THREE.Color(0xe84142) },
+    };
+
+    const globeMat = new THREE.ShaderMaterial({
+      vertexShader: GLOBE_VERTEX_SHADER,
+      fragmentShader: GLOBE_FRAGMENT_SHADER,
+      uniforms: globeUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: isLight ? THREE.NormalBlending : THREE.AdditiveBlending,
+    });
+
+    const globePoints = new THREE.Points(globeGeo, globeMat);
+    globeGroup.add(globePoints);
+
+    // 3. Sweeping 3D Curved Network Arcs with Traveling Crimson Light Pulses
+    const arcGeometries: THREE.BufferGeometry[] = [];
+    const arcMaterials: THREE.ShaderMaterial[] = [];
+
+    const activeArcs = compact ? ARC_PAIRS.slice(0, 6) : ARC_PAIRS;
+    activeArcs.forEach(([from, to], idx) => {
+      const start = latLonToVec3(from[0], from[1], radius);
+      const end = latLonToVec3(to[0], to[1], radius);
+      const mid = start.clone().add(end).multiplyScalar(0.5);
+      const dist = start.distanceTo(end);
+      mid.normalize().multiplyScalar(radius + Math.min(dist * 0.28, radius * 0.45));
+
+      const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+      const segments = 56;
+      const pts = curve.getPoints(segments);
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+
+      const progress = new Float32Array(pts.length);
+      for (let j = 0; j < pts.length; j++) {
+        progress[j] = j / (pts.length - 1);
+      }
+      geo.setAttribute("aProgress", new THREE.BufferAttribute(progress, 1));
+
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: PULSE_VERTEX_SHADER,
+        fragmentShader: PULSE_FRAGMENT_SHADER,
+        uniforms: {
+          uTime: { value: 0 },
+          uOffset: { value: (idx * 0.27) % 1 },
+          uSpeed: { value: 0.22 + (idx % 4) * 0.04 },
+          uLineColor: { value: new THREE.Color(isLight ? 0x94a3b8 : 0x475569) },
+          uPulseColor: { value: new THREE.Color(0xe84142) },
+          uBaseOpacity: { value: isLight ? 0.22 : 0.18 },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: isLight ? THREE.NormalBlending : THREE.AdditiveBlending,
+      });
+
+      const line = new THREE.Line(geo, mat);
+      globeGroup.add(line);
+      arcGeometries.push(geo);
+      arcMaterials.push(mat);
+    });
+
+    // 4. Delicate Equator & Meridian Halo Rings
+    const ringGeo = new THREE.TorusGeometry(radius * 1.18, 0.005, 8, 140);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: isLight ? 0x94a3b8 : 0x64748b,
+      transparent: true,
+      opacity: isLight ? 0.22 : 0.2,
+    });
+    const haloRing = new THREE.Mesh(ringGeo, ringMat);
+    haloRing.rotation.x = Math.PI * 0.46;
+    globeGroup.add(haloRing);
+
+    // Pointer-driven smooth orbit
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     const onPointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
-      pointer.tx = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(rect.width, 1)));
-      pointer.ty = Math.max(0, Math.min(1, 1 - (e.clientY - rect.top) / Math.max(rect.height, 1)));
+      pointer.tx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1));
+      pointer.ty = Math.max(-1, Math.min(1, -(((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1)));
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
@@ -225,16 +308,14 @@ export function AvalancheHeroScene({
       const w = container.clientWidth;
       const h = container.clientHeight;
       if (w > 0 && h > 0) {
-        fgCamera.aspect = w / h;
-        fgCamera.updateProjectionMatrix();
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
         renderer.setSize(w, h);
-        shaderUniforms.uResolution.value.set(w, h);
-        sculptureGroup.position.x = compact ? 0 : w < 960 ? 0 : 2.15;
+        globeGroup.position.x = compact ? 0 : w < 960 ? 0 : 1.95;
       }
     });
     resizeObserver.observe(container);
 
-    renderer.autoClear = false;
     let rafId = 0;
     const clock = new THREE.Clock();
 
@@ -245,24 +326,16 @@ export function AvalancheHeroScene({
       pointer.x += (pointer.tx - pointer.x) * 0.04;
       pointer.y += (pointer.ty - pointer.y) * 0.04;
 
-      shaderUniforms.uTime.value = t * s;
-      shaderUniforms.uMouse.value.set(pointer.x, pointer.y);
+      globeUniforms.uTime.value = t;
+      for (const m of arcMaterials) {
+        m.uniforms.uTime.value = t * s;
+      }
 
-      const nx = (pointer.x - 0.5) * 2;
-      const ny = (pointer.y - 0.5) * 2;
+      globeGroup.rotation.y = t * 0.12 * s + pointer.x * 0.45;
+      globeGroup.rotation.x = 0.22 - pointer.y * 0.25;
+      haloRing.rotation.z = t * 0.06 * s;
 
-      knotMesh.rotation.x = t * 0.16 * s + ny * 0.25;
-      knotMesh.rotation.y = t * 0.22 * s + nx * 0.35;
-      knotMesh.position.y = Math.sin(t * 0.9 * s) * 0.1;
-
-      haloMesh.rotation.z = t * 0.12 * s;
-      haloMesh.rotation.y = nx * 0.22;
-
-      renderer.clear();
-      renderer.render(bgScene, bgCamera);
-      renderer.clearDepth();
-      renderer.render(fgScene, fgCamera);
-
+      renderer.render(scene, camera);
       rafId = requestAnimationFrame(animate);
     };
 
@@ -272,12 +345,15 @@ export function AvalancheHeroScene({
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
-      bgGeo.dispose();
-      bgMat.dispose();
-      knotGeo.dispose();
-      knotMat.dispose();
-      haloGeo.dispose();
-      haloMat.dispose();
+
+      innerGeo.dispose();
+      innerMat.dispose();
+      globeGeo.dispose();
+      globeMat.dispose();
+      ringGeo.dispose();
+      ringMat.dispose();
+      arcGeometries.forEach((g) => g.dispose());
+      arcMaterials.forEach((m) => m.dispose());
       renderer.dispose();
     };
   }, [theme, compact]);
