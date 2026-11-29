@@ -7,6 +7,7 @@ import { useTheme } from "@/components/providers/app-providers";
 interface AvalancheHeroSceneProps {
   className?: string;
   compact?: boolean;
+  fullPage?: boolean;
 }
 
 const GLOBE_VERTEX_SHADER = `
@@ -153,6 +154,7 @@ const ARC_PAIRS: Array<[[number, number], [number, number]]> = [
 export function AvalancheHeroScene({
   className = "",
   compact = false,
+  fullPage = false,
 }: AvalancheHeroSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { theme } = useTheme();
@@ -194,8 +196,12 @@ export function AvalancheHeroScene({
     camera.position.set(0, 0.25, compact ? 6.4 : 7.0);
 
     const globeGroup = new THREE.Group();
-    const radius = compact ? 1.55 : 2.25;
-    globeGroup.position.set(compact ? 0 : width < 960 ? 0 : 1.95, compact ? -0.1 : -0.05, 0);
+    const radius = fullPage ? 2.65 : compact ? 1.55 : 2.25;
+    globeGroup.position.set(
+      fullPage ? (width < 960 ? 0 : 1.75) : compact ? 0 : width < 960 ? 0 : 1.95,
+      fullPage ? -0.1 : compact ? -0.1 : -0.05,
+      0
+    );
     globeGroup.rotation.z = -0.18;
     scene.add(globeGroup);
 
@@ -311,7 +317,15 @@ export function AvalancheHeroScene({
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
-        globeGroup.position.x = compact ? 0 : w < 960 ? 0 : 1.95;
+        globeGroup.position.x = fullPage
+          ? w < 960
+            ? 0
+            : 1.75
+          : compact
+            ? 0
+            : w < 960
+              ? 0
+              : 1.95;
       }
     });
     resizeObserver.observe(container);
@@ -322,6 +336,9 @@ export function AvalancheHeroScene({
     const animate = () => {
       const t = clock.getElapsedTime();
       const s = prefersReducedMotion ? 0.15 : 1;
+      const scrollRatio = fullPage
+        ? Math.min(window.scrollY / Math.max(window.innerHeight, 1), 3)
+        : 0;
 
       pointer.x += (pointer.tx - pointer.x) * 0.04;
       pointer.y += (pointer.ty - pointer.y) * 0.04;
@@ -331,8 +348,8 @@ export function AvalancheHeroScene({
         m.uniforms.uTime.value = t * s;
       }
 
-      globeGroup.rotation.y = t * 0.12 * s + pointer.x * 0.45;
-      globeGroup.rotation.x = 0.22 - pointer.y * 0.25;
+      globeGroup.rotation.y = t * 0.12 * s + pointer.x * 0.42 + scrollRatio * 0.35;
+      globeGroup.rotation.x = 0.22 - pointer.y * 0.22 + scrollRatio * 0.12;
       haloRing.rotation.z = t * 0.06 * s;
 
       renderer.render(scene, camera);
@@ -356,7 +373,7 @@ export function AvalancheHeroScene({
       arcMaterials.forEach((m) => m.dispose());
       renderer.dispose();
     };
-  }, [theme, compact]);
+  }, [theme, compact, fullPage]);
 
   if (!webglReady) return null;
 

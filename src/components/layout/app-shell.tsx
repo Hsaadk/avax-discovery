@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers/app-providers";
 import { GlobalSearch } from "@/components/navigation/global-search";
 import { WalletButton, WalletConnectModal } from "@/components/wallet/wallet-connect-modal";
-import { AmbientWebglBackdrop } from "@/components/three/ambient-webgl-backdrop";
+import { AvalancheHeroScene } from "@/components/three/avalanche-hero-scene";
 
 const PRIMARY_NAV = [
   { href: "/", label: "Home", icon: Home },
@@ -53,8 +53,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-bg-primary text-text-primary relative">
-      {/* Subtle Ambient WebGL Particles on Inner Pages */}
-      {!isHome && <AmbientWebglBackdrop />}
+      {/* Full-Page Fixed Interactive 3D WebGL Globe Background */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <AvalancheHeroScene fullPage />
+      </div>
 
       {/* Edge-to-Edge Hairline Glass Navbar */}
       <header className="sticky top-0 z-30 h-16 w-full glass-chrome border-b border-border">
