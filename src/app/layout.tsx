@@ -7,7 +7,7 @@ import { AppShell } from "@/components/layout/app-shell";
 const display = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
-  style: ["normal"],
+  style: ["normal", "italic"],
   variable: "--font-display",
   display: "swap",
 });

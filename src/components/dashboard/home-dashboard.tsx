@@ -3,7 +3,18 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, ArrowUpRight, ArrowDown, RefreshCw } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  RefreshCw,
+  Compass,
+  Coins,
+  Image as ImageIcon,
+  Activity,
+  Wallet,
+  BadgeCheck,
+} from "lucide-react";
+import { HeroBackdrop, HeroOrbit, RotatingWord, Spotlight } from "@/components/home/hero-visuals";
 import { useSelectedNetwork, useWalletModal } from "@/components/providers/app-providers";
 import { GlobalSearch } from "@/components/navigation/global-search";
 import { Button, Skeleton, ErrorState } from "@/components/ui/primitives";
@@ -11,7 +22,6 @@ import { ProjectCard, FeaturedProjectCard } from "@/components/shared/project-ca
 import { SilkHero } from "@/components/three/silk-hero";
 import {
   CountUp,
-  DrawLine,
   EASE,
   LineReveal,
   Magnetic,
@@ -42,6 +52,17 @@ const HOME_CATEGORIES = [
   { slug: "payments", name: "Payments", short: "Pay" },
   { slug: "rwa", name: "Real-world assets", short: "RWA" },
 ];
+
+const BENTO = [
+  { href: "/explore", title: "Explore", body: "Every application on C-Chain, organised by discipline and ranked by what people actually use.", icon: Compass, span: "sm:col-span-2 lg:row-span-2", big: true },
+  { href: "/tokens", title: "Markets", body: "Live prices, 24h moves, market caps and volume for the tokens that move the chain.", icon: Coins, span: "sm:col-span-2" },
+  { href: "/analytics", title: "Analytics", body: "Blocks, gas and TVL — straight from the RPC.", icon: Activity, span: "" },
+  { href: "/wallet", title: "Wallet", body: "Balances and history, non-custodial.", icon: Wallet, span: "" },
+  { href: "/nfts", title: "Collectibles", body: "Collections, floors and what's in your wallet.", icon: ImageIcon, span: "sm:col-span-2" },
+  { href: "/projects", title: "Passports", body: "Verified links, contracts and socials, reviewed by hand.", icon: BadgeCheck, span: "sm:col-span-2" },
+];
+
+const BENTO_LOGOS = ["avalanche.png", "aave.png", "benqi.jpg", "lfj.jpg", "gmx.png", "core.png", "usdc.png"];
 
 const fmtPrice = (n: number) => formatCurrency(n);
 const fmtBlock = (n: number) => formatNumber(Math.round(n));
@@ -133,70 +154,80 @@ export function HomeDashboard() {
   return (
     <div className="w-full">
       {/* ============================== HERO ============================== */}
-      <section ref={heroRef} className="relative w-full h-[100svh] min-h-[640px] overflow-hidden">
+      <section ref={heroRef} className="relative w-full min-h-[100svh] overflow-hidden">
         <motion.div className="absolute inset-0" style={{ scale: silkScale, y: silkY }}>
           <SilkHero className="absolute inset-0" />
         </motion.div>
+        <HeroBackdrop />
 
         <motion.div
           style={{ y: contentY, opacity: contentOpacity }}
-          className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-end px-5 sm:px-10 lg:px-14 pb-8 sm:pb-10"
+          className="relative z-10 mx-auto flex min-h-[100svh] max-w-[1440px] flex-col justify-center px-5 sm:px-10 lg:px-14 pt-28 sm:pt-32 pb-10"
         >
-          <motion.p
-            className="eyebrow flex items-center gap-3"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1.2, delay: 0.5 }}
-          >
-            <span
-              className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                telemetry?.connected === false ? "bg-danger" : "live-dot bg-success"
-              )}
-            />
-            <span>Avalanche C-Chain</span>
-            {telemetry?.blockNumber && (
-              <span className="text-text-tertiary">— Block {formatNumber(Number(telemetry.blockNumber))}</span>
-            )}
-          </motion.p>
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <motion.div
+                className="inline-flex items-center gap-3 rounded-full border border-border-strong bg-[var(--surface)] py-1.5 pl-1.5 pr-4 backdrop-blur-xl"
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 1, delay: 0.4, ease: EASE }}
+              >
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-white">
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full bg-white",
+                      telemetry?.connected !== false && "live-dot"
+                    )}
+                  />
+                  Live
+                </span>
+                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-text-primary">
+                  Avalanche C-Chain
+                </span>
+                {telemetry?.blockNumber && (
+                  <span className="hidden sm:inline font-mono text-[11px] text-text-tertiary">
+                    #{formatNumber(Number(telemetry.blockNumber))}
+                  </span>
+                )}
+              </motion.div>
 
-          <h1 className="hero-title mt-6 font-serif font-normal text-text-primary leading-[0.92] tracking-[-0.03em] text-[15vw] sm:text-[11vw] lg:text-[9.2vw] xl:text-[136px]">
-            <LineReveal
-              delay={0.45}
-              stagger={0.12}
-              lines={[
-                <>The Avalanche</>,
-                <>
-                  <span>ecosystem,</span>{" "}
-                  <span className="text-text-secondary">curated.</span>
-                </>,
-              ]}
-            />
-          </h1>
+              <h1 className="hero-title mt-8 font-serif font-normal text-text-primary leading-[0.95] tracking-[-0.03em] text-[14vw] sm:text-[10.5vw] lg:text-[6.8vw] xl:text-[108px]">
+                <LineReveal
+                  delay={0.5}
+                  stagger={0.12}
+                  lines={[
+                    <>The best of</>,
+                    <RotatingWord
+                      key="rw"
+                      words={["DeFi", "Gaming", "NFTs", "AI", "Payments", "RWAs"]}
+                      className="text-shine italic"
+                    />,
+                    <>
+                      on Avalanche<span className="text-brand">.</span>
+                    </>,
+                  ]}
+                />
+              </h1>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
-            <motion.p
-              className="lg:col-span-5 max-w-md text-[15px] leading-relaxed text-text-secondary"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.2, delay: 1.05, ease: EASE }}
-            >
-              Applications, markets, collectibles and your wallet — an independent, carefully kept
-              index of everything worth knowing on C-Chain.
-            </motion.p>
-            <motion.div
-              className="lg:col-span-7 flex flex-col gap-3 sm:flex-row sm:items-center lg:justify-end"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.2, delay: 1.15, ease: EASE }}
-            >
-              <div className="w-full sm:w-72">
-                <GlobalSearch placeholder="Search apps, tokens, 0x…" />
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <motion.p
+                className="mt-8 max-w-lg text-base sm:text-lg leading-relaxed text-text-secondary"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 1.2, delay: 1.0, ease: EASE }}
+              >
+                Applications, markets, collectibles and your wallet — an independent, carefully kept
+                index of everything worth knowing on C-Chain.
+              </motion.p>
+
+              <motion.div
+                className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 1.2, delay: 1.15, ease: EASE }}
+              >
                 <Magnetic>
                   <Link href="/explore">
-                    <Button variant="primary" size="lg">
+                    <Button variant="primary" size="lg" className="shadow-[0_10px_40px_-10px_var(--brand-red)]">
                       Explore the index
                       <ArrowRight className="h-4 w-4" />
                     </Button>
@@ -204,63 +235,85 @@ export function HomeDashboard() {
                 </Magnetic>
                 <Magnetic>
                   <Button variant="secondary" size="lg" onClick={() => openWalletModal(true)}>
+                    <Wallet className="h-4 w-4" />
                     Connect wallet
                   </Button>
                 </Magnetic>
-              </div>
+                <div className="w-full sm:w-64">
+                  <GlobalSearch placeholder="Search apps, tokens, 0x…" />
+                </div>
+              </motion.div>
+            </div>
+
+            <motion.div
+              className="hidden lg:flex lg:col-span-5 justify-center"
+              initial={{ opacity: 0, scale: 0.8, rotate: -12 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+              transition={{ duration: 1.8, delay: 0.55, ease: EASE }}
+            >
+              <HeroOrbit
+                price={avaxMarket?.priceUsd != null ? formatCurrency(avaxMarket.priceUsd) : null}
+                change={change}
+                block={telemetry?.blockNumber ? formatNumber(Number(telemetry.blockNumber)) : null}
+                live={telemetry?.connected !== false}
+              />
             </motion.div>
           </div>
 
-          {/* Stat rail */}
+          {/* Stat cards */}
           <motion.div
-            className="mt-12 sm:mt-16"
+            className="mt-14 sm:mt-20 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1.3, delay: 1.3, ease: EASE }}
+          >
+            <HeroStat
+              label="AVAX price"
+              loading={telemetryLoading && !avaxMarket}
+              value={avaxMarket?.priceUsd != null ? <CountUp value={avaxMarket.priceUsd} format={fmtPrice} /> : "—"}
+            />
+            <HeroStat
+              label="24 hours"
+              loading={telemetryLoading && !avaxMarket}
+              value={
+                change != null ? (
+                  <span className={change >= 0 ? "text-success" : "text-danger"}>
+                    {change >= 0 ? "+" : ""}
+                    {change.toFixed(2)}%
+                  </span>
+                ) : (
+                  "—"
+                )
+              }
+            />
+            <HeroStat
+              label="Gas · nAVAX"
+              loading={telemetryLoading && !telemetry}
+              value={telemetry?.gasPriceGwei ? <CountUp value={Number(telemetry.gasPriceGwei)} format={fmtGas} /> : "—"}
+            />
+            <HeroStat
+              label="Tokens indexed"
+              loading={dataLoading}
+              value={<CountUp value={tokens.length} format={fmtInt} />}
+            />
+          </motion.div>
+
+          <motion.div
+            className="mt-8 hidden sm:flex justify-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 1.4, delay: 1.35 }}
+            transition={{ delay: 2, duration: 1 }}
           >
-            <DrawLine delay={1.3} />
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-5 pt-5">
-              <HeroStat
-                label="AVAX"
-                loading={telemetryLoading && !avaxMarket}
-                value={avaxMarket?.priceUsd != null ? <CountUp value={avaxMarket.priceUsd} format={fmtPrice} /> : "—"}
-              />
-              <HeroStat
-                label="24 hours"
-                loading={telemetryLoading && !avaxMarket}
-                value={
-                  change != null ? (
-                    <span className={change >= 0 ? "text-success" : "text-danger"}>
-                      {change >= 0 ? "+" : ""}
-                      {change.toFixed(2)}%
-                    </span>
-                  ) : (
-                    "—"
-                  )
-                }
-              />
-              <HeroStat
-                label="Gas · nAVAX"
-                loading={telemetryLoading && !telemetry}
-                value={telemetry?.gasPriceGwei ? <CountUp value={Number(telemetry.gasPriceGwei)} format={fmtGas} /> : "—"}
-              />
-              <div className="flex items-end justify-between">
-                <HeroStat
-                  label="Tokens indexed"
-                  loading={dataLoading}
-                  value={<CountUp value={tokens.length} format={fmtInt} />}
+            <span className="eyebrow flex flex-col items-center gap-2">
+              Scroll
+              <span className="relative h-10 w-px overflow-hidden bg-border-strong">
+                <motion.span
+                  className="absolute inset-x-0 top-0 h-1/2 bg-brand"
+                  animate={{ y: ["-100%", "200%"] }}
+                  transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
                 />
-                <span className="hidden sm:flex items-center gap-2 eyebrow">
-                  Scroll
-                  <motion.span
-                    animate={{ y: [0, 5, 0] }}
-                    transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </motion.span>
-                </span>
-              </div>
-            </div>
+              </span>
+            </span>
           </motion.div>
         </motion.div>
       </section>
@@ -273,8 +326,12 @@ export function HomeDashboard() {
               <Link
                 key={`${t.id}-${idx}`}
                 href={`/tokens/${t.address}?chainId=43114`}
-                className="group flex items-baseline gap-4 shrink-0"
+                className="group flex items-center gap-4 shrink-0"
               >
+                {t.logoUrl && (
+                   
+                  <img src={t.logoUrl} alt="" className="h-9 w-9 rounded-full object-cover transition-transform duration-700 group-hover:rotate-[360deg]" />
+                )}
                 <span className="font-serif text-4xl sm:text-5xl text-text-primary transition-colors duration-500 group-hover:text-brand">
                   {t.symbol}
                 </span>
@@ -295,10 +352,58 @@ export function HomeDashboard() {
       )}
 
       <div className="relative z-10 mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-14 py-28 sm:py-40 space-y-36 sm:space-y-48">
-        {/* ========================= 01 NETWORK ========================= */}
+        {/* ========================== 01 INSIDE ========================= */}
         <section className="space-y-14">
           <SectionHeading
             index="01"
+            eyebrow="Inside the index"
+            title={[<>One lens,</>, <span key="i" className="text-text-secondary">the whole ecosystem.</span>]}
+          />
+          <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[230px]">
+            {BENTO.map((item) => {
+              const Icon = item.icon;
+              return (
+                <StaggerItem key={item.href} className={item.span}>
+                  <Link href={item.href} className="block h-full">
+                    <Spotlight className="group flex h-full min-h-[220px] flex-col justify-between overflow-hidden rounded-3xl border border-border bg-[var(--surface)] p-7 backdrop-blur-xl transition-transform duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] hover:-translate-y-1">
+                      <div className="flex items-start justify-between">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border-strong bg-bg-elevated text-text-primary transition-colors duration-500 group-hover:border-brand group-hover:bg-brand group-hover:text-white">
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        <ArrowUpRight className="h-5 w-5 text-text-tertiary transition-all duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:rotate-45 group-hover:text-brand" />
+                      </div>
+                      {item.big && (
+                        <div className="my-6 flex -space-x-3">
+                          {BENTO_LOGOS.map((src, i) => (
+                             
+                            <img
+                              key={src}
+                              src={`/logos/${src}`}
+                              alt=""
+                              className="h-12 w-12 rounded-full border-2 border-bg-primary object-cover transition-transform duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:-translate-y-2"
+                              style={{ transitionDelay: `${i * 40}ms` }}
+                            />
+                          ))}
+                        </div>
+                      )}
+                      <div>
+                        <p className={cn("font-serif leading-none text-text-primary", item.big ? "text-5xl sm:text-6xl" : "text-3xl sm:text-4xl")}>
+                          {item.title}
+                        </p>
+                        <p className="mt-3 max-w-sm text-sm text-text-secondary">{item.body}</p>
+                      </div>
+                    </Spotlight>
+                  </Link>
+                </StaggerItem>
+              );
+            })}
+          </Stagger>
+        </section>
+
+        {/* ========================= 02 NETWORK ========================= */}
+        <section className="space-y-14">
+          <SectionHeading
+            index="02"
             eyebrow="The network"
             title={[<>Live from the chain,</>, <span key="i" className="text-text-secondary">every minute.</span>]}
             action={
@@ -361,7 +466,7 @@ export function HomeDashboard() {
         {/* ======================= 02 CATEGORIES ======================== */}
         <section className="space-y-14">
           <SectionHeading
-            index="02"
+            index="03"
             eyebrow="Categories"
             title={[<>Nine disciplines,</>, <span key="i" className="text-text-secondary">one chain.</span>]}
             action={<ArrowLink href="/dapps">All dApps</ArrowLink>}
@@ -404,7 +509,7 @@ export function HomeDashboard() {
             {/* ======================== 03 dAPPS ======================== */}
             <section className="space-y-14">
               <SectionHeading
-                index="03"
+                index="04"
                 eyebrow="Trending applications"
                 title={[<>Where Avalanche</>, <span key="i" className="text-text-secondary">is spending its time.</span>]}
                 action={<ArrowLink href="/dapps">View all</ArrowLink>}
@@ -429,7 +534,7 @@ export function HomeDashboard() {
             {/* ======================= 04 MARKETS ======================= */}
             <section className="space-y-14">
               <SectionHeading
-                index="04"
+                index="05"
                 eyebrow="Markets"
                 title={[<>The tokens</>, <span key="i" className="text-text-secondary">that move the chain.</span>]}
                 action={<ArrowLink href="/tokens">All tokens</ArrowLink>}
@@ -538,7 +643,7 @@ export function HomeDashboard() {
             {(dataLoading || featuredProjects.length > 0) && (
               <section className="space-y-14">
                 <SectionHeading
-                  index="05"
+                  index="06"
                   eyebrow="Featured passports"
                   title={[<>Verified projects,</>, <span key="i" className="text-text-secondary">in the spotlight.</span>]}
                   action={<ArrowLink href="/projects">All projects</ArrowLink>}
@@ -564,7 +669,7 @@ export function HomeDashboard() {
             {recentProjects.length > 0 && (
               <section className="space-y-14">
                 <SectionHeading
-                  index="06"
+                  index="07"
                   eyebrow="Recently added"
                   title={[<>New to the index.</>]}
                 />
@@ -581,8 +686,13 @@ export function HomeDashboard() {
         )}
 
         {/* ============================= CTA ============================ */}
-        <section className="text-center">
-          <p className="eyebrow">(07) For builders</p>
+        <section className="relative overflow-hidden rounded-[2.5rem] border border-border px-6 py-24 sm:py-32 text-center">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-0">
+            <div className="hero-grid absolute inset-0 opacity-70" />
+            <div className="glow-breathe absolute left-1/2 top-full h-[520px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/30 blur-[120px]" />
+          </div>
+          <div className="relative">
+          <p className="eyebrow">(08) For builders</p>
           <h2 className="mx-auto mt-8 max-w-5xl font-serif font-normal leading-[0.95] tracking-[-0.03em] text-5xl sm:text-7xl lg:text-8xl">
             <LineReveal
               inView
@@ -615,6 +725,7 @@ export function HomeDashboard() {
               </Magnetic>
             </div>
           </Reveal>
+          </div>
         </section>
       </div>
     </div>
@@ -625,14 +736,14 @@ export function HomeDashboard() {
 
 function HeroStat({ label, value, loading }: { label: string; value: React.ReactNode; loading?: boolean }) {
   return (
-    <div className="space-y-2">
+    <Spotlight className="rounded-2xl border border-border bg-[var(--surface)] p-5 sm:p-6 backdrop-blur-xl">
       <p className="eyebrow">{label}</p>
       {loading ? (
-        <Skeleton className="h-8 w-24" />
+        <Skeleton className="mt-3 h-8 w-24" />
       ) : (
-        <p className="font-serif text-3xl sm:text-4xl leading-none text-text-primary">{value}</p>
+        <p className="mt-3 font-serif text-3xl sm:text-4xl leading-none text-text-primary">{value}</p>
       )}
-    </div>
+    </Spotlight>
   );
 }
 

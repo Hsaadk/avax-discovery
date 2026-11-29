@@ -64,8 +64,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   const isHome = pathname === "/";
 
-  const { scrollY } = useScroll();
-  useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 40));
+  const [navHidden, setNavHidden] = useState(false);
+  const [hovered, setHovered] = useState<string | null>(null);
+
+  const { scrollY, scrollYProgress } = useScroll();
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setScrolled(y > 40);
+    if (y > 480 && y > prev + 2) setNavHidden(true);
+    else if (y < prev - 2 || y <= 480) setNavHidden(false);
+  });
+
+  const pill = scrolled && !menuOpen;
+  const solid = !isHome || menuOpen;
+  // keep the header visible while the menu is open
+  const headerHidden = navHidden && !menuOpen;
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
@@ -87,51 +100,91 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* ---------------- Header ---------------- */}
-      <header className="fixed top-0 inset-x-0 z-40">
+      <motion.header
+        className="pointer-events-none fixed top-0 inset-x-0 z-40 flex justify-center px-0"
+        initial={{ y: -110, opacity: 0 }}
+        animate={{ y: headerHidden ? -110 : 0, opacity: 1 }}
+        transition={{ duration: 0.8, ease: EASE }}
+      >
         <motion.div
-          initial={{ y: -40, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 1.2, delay: 0.2, ease: EASE }}
           className={cn(
-            "transition-[background-color,border-color,backdrop-filter] duration-700",
-            scrolled || !isHome || menuOpen ? "glass-chrome border-b border-border" : "border-b border-transparent"
+            "pointer-events-auto relative w-full overflow-hidden border transition-[background-color,border-color,box-shadow,backdrop-filter] duration-700",
+            pill
+              ? "glass-chrome border-border-strong shadow-[0_18px_50px_-18px_rgba(0,0,0,0.55)]"
+              : solid
+                ? "glass-chrome border-transparent border-b-border"
+                : "border-transparent"
           )}
+          initial={false}
+          animate={
+            pill
+              ? { maxWidth: 1200, marginTop: 12, marginLeft: 12, marginRight: 12, borderRadius: 999 }
+              : { maxWidth: 2400, marginTop: 0, marginLeft: 0, marginRight: 0, borderRadius: 0 }
+          }
+          transition={{ duration: 0.9, ease: EASE }}
         >
-          <div className="mx-auto max-w-[1440px] h-16 sm:h-[72px] px-5 sm:px-10 lg:px-14 flex items-center justify-between gap-6">
-            <Link href="/" className="flex items-center gap-3 shrink-0 text-text-primary">
-              <BrandMark />
+          <div
+            className={cn(
+              "mx-auto max-w-[1440px] flex items-center justify-between gap-4 transition-[height,padding] duration-700 ease-[cubic-bezier(0.19,1,0.22,1)]",
+              pill ? "h-14 px-3 sm:px-4" : "h-16 sm:h-[76px] px-5 sm:px-10 lg:px-14"
+            )}
+          >
+            <Link href="/" className="group flex items-center gap-3 shrink-0 text-text-primary">
+              <motion.span
+                className="flex"
+                whileHover={{ rotate: 120 }}
+                transition={{ duration: 0.8, ease: EASE }}
+              >
+                <BrandMark />
+              </motion.span>
               <span className="font-serif text-[22px] leading-none tracking-tight">
-                Avax <span>Discovery</span>
+                Avax{" "}
+                <span className="inline-block transition-colors duration-500 group-hover:text-brand">Discovery</span>
               </span>
             </Link>
 
-            <nav className="hidden xl:flex items-center gap-8" aria-label="Primary">
+            <nav
+              className="hidden xl:flex items-center gap-0.5"
+              aria-label="Primary"
+              onMouseLeave={() => setHovered(null)}
+            >
               {PRIMARY_NAV.map((item) => {
                 const active = isActive(pathname, item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    onMouseEnter={() => setHovered(item.href)}
                     className={cn(
-                      "relative py-1 text-[13px] tracking-wide transition-colors duration-500",
+                      "group relative rounded-full px-3.5 py-2 text-[13px] tracking-wide transition-colors duration-500",
                       active ? "text-text-primary" : "text-text-secondary hover:text-text-primary"
                     )}
                   >
-                    <span className="link-underline pb-0.5">{item.label}</span>
-                    {active && (
+                    {hovered === item.href && (
                       <motion.span
-                        layoutId="nav-dot"
-                        transition={{ duration: 0.8, ease: EASE }}
-                        className="absolute -bottom-2 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-brand"
+                        layoutId="nav-hover"
+                        className="absolute inset-0 rounded-full border border-border bg-bg-elevated"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
                       />
                     )}
+                    {active && (
+                      <motion.span
+                        layoutId="nav-active"
+                        className="absolute bottom-0.5 left-4 right-4 h-[2px] rounded-full bg-brand shadow-[0_0_12px_var(--brand-red)]"
+                        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                      />
+                    )}
+                    <span className="roll relative">
+                      <span>{item.label}</span>
+                      <span aria-hidden="true">{item.label}</span>
+                    </span>
                   </Link>
                 );
               })}
             </nav>
 
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              <div className="hidden md:block w-44 lg:w-52">
+              <div className="hidden md:block w-40 lg:w-48">
                 <GlobalSearch compact placeholder="Search" />
               </div>
               <button
@@ -143,9 +196,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
                     key={theme}
-                    initial={{ opacity: 0, rotate: -60 }}
-                    animate={{ opacity: 1, rotate: 0 }}
-                    exit={{ opacity: 0, rotate: 60 }}
+                    initial={{ opacity: 0, rotate: -90, scale: 0.6 }}
+                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                    exit={{ opacity: 0, rotate: 90, scale: 0.6 }}
                     transition={{ duration: 0.4, ease: EASE }}
                   >
                     {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
@@ -158,25 +211,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
-                className="xl:hidden relative flex h-9 w-9 flex-col items-center justify-center gap-[5px] cursor-pointer"
+                className="xl:hidden relative flex h-9 w-9 flex-col items-center justify-center gap-[5px] rounded-full border border-border cursor-pointer"
                 aria-label={menuOpen ? "Close menu" : "Open menu"}
                 aria-expanded={menuOpen}
               >
                 <motion.span
-                  className="block h-px w-5 bg-text-primary"
+                  className="block h-px w-4 bg-text-primary"
                   animate={menuOpen ? { rotate: 45, y: 3 } : { rotate: 0, y: 0 }}
                   transition={{ duration: 0.5, ease: EASE }}
                 />
                 <motion.span
-                  className="block h-px w-5 bg-text-primary"
+                  className="block h-px w-4 bg-text-primary"
                   animate={menuOpen ? { rotate: -45, y: -3 } : { rotate: 0, y: 0 }}
                   transition={{ duration: 0.5, ease: EASE }}
                 />
               </button>
             </div>
           </div>
+
+          {/* Scroll progress */}
+          <motion.span
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 right-0 h-px origin-left bg-gradient-to-r from-transparent via-brand to-brand"
+            style={{ scaleX: scrollYProgress, opacity: pill ? 1 : 0 }}
+          />
         </motion.div>
-      </header>
+      </motion.header>
 
       {/* ---------------- Full-screen menu (mobile / tablet) ---------------- */}
       <AnimatePresence>

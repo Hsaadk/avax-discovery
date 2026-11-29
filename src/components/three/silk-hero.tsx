@@ -62,9 +62,9 @@ const FRAGMENT = /* glsl */ `
 
     // Dark: charcoal silk, ivory highlights, crimson sheen in the folds
     vec3 darkBase = vec3(0.043, 0.043, 0.047);
-    vec3 dark = darkBase + vec3(0.26, 0.245, 0.23) * pow(diff, 2.6);
+    vec3 dark = darkBase + vec3(0.3, 0.28, 0.265) * pow(diff, 2.4);
     dark += vec3(0.95, 0.9, 0.84) * spec * 0.45;
-    dark += crimson * sheen * 1.05;
+    dark += crimson * sheen * 1.55;
     dark += crimson * 0.06 * smoothstep(0.2, 1.0, h);
 
     // Light: ivory silk, ink shadows, rose sheen
